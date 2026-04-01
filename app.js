@@ -6,7 +6,6 @@ require('dotenv').config();
 const app = express().use(body_parser.json());
 
 // These look for the Keys you set up in Render, NOT the actual passwords.
-// DO NOT paste your real token or password on these lines!
 const token = process.env.WHATSAPP_TOKEN; 
 const verify_token = process.env.VERIFY_TOKEN;
 
@@ -33,15 +32,18 @@ app.get("/webhook", (req, res) => {
   }
 });
 
-// 2. RECEIVING MESSAGES (POST Request)
-app.post("/webhook", (req, res) => {
-  console.log("Incoming Message:", JSON.stringify(req.body, null, 2));
-  // Always return a 200 OK so Meta knows you got the message
-  res.sendStatus(200);
-});
+// 2. RECEIVING MESSAGES & REPLYING (POST Request)
+app.post("/webhook", async (req, res) => {
+  const body = req.body;
 
-// 3. START THE SERVER
-app.listen(process.env.PORT || 3000, () => {
-  console.log("Webhook is listening and ready for Meta!");
-});
-
+  // Check if this is a WhatsApp message event
+  if (body.object === "whatsapp_business_account") {
+    if (
+      body.entry &&
+      body.entry[0].changes &&
+      body.entry[0].changes[0].value.messages &&
+      body.entry[0].changes[0].value.messages[0]
+    ) {
+      const endpoint = body.entry[0].changes[0].value;
+      const phone_number_id = endpoint.metadata.phone_number_id;
+      const
