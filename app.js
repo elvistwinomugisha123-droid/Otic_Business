@@ -5,8 +5,9 @@ require('dotenv').config();
 
 const app = express().use(body_parser.json());
 
-const token = process.env.EAANqvF7z2TQBRGfL61YS2SUVjZBrP5VZCkczN2h7VfCmsXgSMZBJH2RTmGm0tdYHtdZCUSy1jymeCZAiu9z0aWHGB3ktb5Jy59xlKokD8DcuURLzqL3Op9gZAXZBBdaOvDYdBgNp2ZCuuj1TQcCfkJPt5W1S85rge3PSzqbzoZAOdCxf9m8ZCIrPbk5bRlNUcb; // Your 60-day token
-const verify_token = process.env.otic_secrete_2026; // A password YOU make up
+const token = process.env.EAANqvF7z2TQBRGfL61YS2SUVjZBrP5VZCkczN2h7VfCmsXgSMZBJH2RTmGm0tdYHtdZCUSy1jymeCZAiu9z0aWHGB3ktb5Jy59xlKokD8DcuURLzqL3Op9gZAXZBBdaOvDYdBgNp2ZCuuj1TQcCfkJPt5W1S85rge3PSzqbzoZAOdCxf9m8ZCIrPbk5bRlNUcb; 
+const verify_token = process.env.otic_secrete_2026;
+
 
 // 1. THE HANDSHAKE (GET Request)
 app.get("/webhook", (req, res) => {
