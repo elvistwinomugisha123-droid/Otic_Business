@@ -5,9 +5,10 @@ require('dotenv').config();
 
 const app = express().use(body_parser.json());
 
-const token = process.env.EAANqvF7z2TQBRGfL61YS2SUVjZBrP5VZCkczN2h7VfCmsXgSMZBJH2RTmGm0tdYHtdZCUSy1jymeCZAiu9z0aWHGB3ktb5Jy59xlKokD8DcuURLzqL3Op9gZAXZBBdaOvDYdBgNp2ZCuuj1TQcCfkJPt5W1S85rge3PSzqbzoZAOdCxf9m8ZCIrPbk5bRlNUcb; 
-const verify_token = process.env.otic_secrete_2026;
-
+// These look for the Keys you set up in Render, NOT the actual passwords.
+// DO NOT paste your real token or password on these lines!
+const token = process.env.WHATSAPP_TOKEN; 
+const verify_token = process.env.VERIFY_TOKEN;
 
 // 1. THE HANDSHAKE (GET Request)
 app.get("/webhook", (req, res) => {
@@ -15,20 +16,32 @@ app.get("/webhook", (req, res) => {
   let token_sent = req.query["hub.verify_token"];
   let challenge = req.query["hub.challenge"];
 
+  // Check if a request is coming from Meta
   if (mode && token_sent) {
+    // Check if the token Meta sent matches the one in Render
     if (mode === "subscribe" && token_sent === verify_token) {
-      console.log("WEBHOOK_VERIFIED");
+      console.log("WEBHOOK_VERIFIED! Handshake successful.");
+      // Send the challenge string back to Meta to confirm
       res.status(200).send(challenge);
     } else {
+      console.log("FAILED: The tokens did not match.");
       res.sendStatus(403);
     }
+  } else {
+    // Bad request if parameters are missing
+    res.sendStatus(400); 
   }
 });
 
 // 2. RECEIVING MESSAGES (POST Request)
 app.post("/webhook", (req, res) => {
-  console.log(JSON.stringify(req.body, null, 2));
+  console.log("Incoming Message:", JSON.stringify(req.body, null, 2));
+  // Always return a 200 OK so Meta knows you got the message
   res.sendStatus(200);
 });
 
-app.listen(process.env.PORT || 3000, () => console.log("Webhook is listening"));
+// 3. START THE SERVER
+app.listen(process.env.PORT || 3000, () => {
+  console.log("Webhook is listening and ready for Meta!");
+});
+
