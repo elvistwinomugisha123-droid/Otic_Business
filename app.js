@@ -5,7 +5,7 @@ require('dotenv').config();
 
 const app = express().use(body_parser.json());
 
-// These look for the Keys you set up in Render, NOT the actual passwords.
+// These look for the Keys you set up in Render settings
 const token = process.env.WHATSAPP_TOKEN; 
 const verify_token = process.env.VERIFY_TOKEN;
 
@@ -15,19 +15,15 @@ app.get("/webhook", (req, res) => {
   let token_sent = req.query["hub.verify_token"];
   let challenge = req.query["hub.challenge"];
 
-  // Check if a request is coming from Meta
   if (mode && token_sent) {
-    // Check if the token Meta sent matches the one in Render
     if (mode === "subscribe" && token_sent === verify_token) {
       console.log("WEBHOOK_VERIFIED! Handshake successful.");
-      // Send the challenge string back to Meta to confirm
       res.status(200).send(challenge);
     } else {
       console.log("FAILED: The tokens did not match.");
       res.sendStatus(403);
     }
   } else {
-    // Bad request if parameters are missing
     res.sendStatus(400); 
   }
 });
@@ -36,7 +32,6 @@ app.get("/webhook", (req, res) => {
 app.post("/webhook", async (req, res) => {
   const body = req.body;
 
-  // Check if this is a WhatsApp message event
   if (body.object === "whatsapp_business_account") {
     if (
       body.entry &&
@@ -46,4 +41,37 @@ app.post("/webhook", async (req, res) => {
     ) {
       const endpoint = body.entry[0].changes[0].value;
       const phone_number_id = endpoint.metadata.phone_number_id;
-      const
+      const from = endpoint.messages[0].from; 
+      const msg_body = endpoint.messages[0].text.body;
+
+      console.log(`Incoming from ${from}: ${msg_body}`);
+
+      try {
+        await axios({
+          method: "POST",
+          url: `https://graph.facebook.com/v21.0/${phone_number_id}/messages`,
+          data: {
+            messaging_product: "whatsapp",
+            to: from,
+            text: { body: "Otic Business AI: I received your message: " + msg_body },
+          },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        console.log("Reply sent successfully!");
+      } catch (err) {
+        console.error("Error sending message:", err.response ? err.response.data : err.message);
+      }
+    }
+    res.sendStatus(200);
+  } else {
+    res.sendStatus(404);
+  }
+});
+
+// 3. START THE SERVER
+app.listen(process.env.PORT || 3000, () => {
+  console.log("Webhook is listening and ready for Meta!");
+});
