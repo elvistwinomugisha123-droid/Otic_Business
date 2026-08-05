@@ -1,11 +1,10 @@
 const express = require("express");
 const body_parser = require("body-parser");
-const axios = require("axios");
 require('dotenv').config();
 
 const app = express().use(body_parser.json());
 
-// These look for the Keys you set up in Render settings
+// Keys from your environment variables
 const token = process.env.WHATSAPP_TOKEN; 
 const verify_token = process.env.VERIFY_TOKEN;
 
@@ -28,8 +27,8 @@ app.get("/webhook", (req, res) => {
   }
 });
 
-// 2. RECEIVING MESSAGES & REPLYING (POST Request)
-app.post("/webhook", async (req, res) => {
+// 2. RECEIVING MESSAGES (POST Request - No Echo Reply)
+app.post("/webhook", (req, res) => {
   const body = req.body;
 
   if (body.object === "whatsapp_business_account") {
@@ -40,31 +39,14 @@ app.post("/webhook", async (req, res) => {
       body.entry[0].changes[0].value.messages[0]
     ) {
       const endpoint = body.entry[0].changes[0].value;
-      const phone_number_id = endpoint.metadata.phone_number_id;
       const from = endpoint.messages[0].from; 
-      const msg_body = endpoint.messages[0].text.body;
+      const msg_body = endpoint.messages[0].text ? endpoint.messages[0].text.body : "[Non-text message]";
 
-      console.log(`Incoming from ${from}: ${msg_body}`);
-
-      try {
-        await axios({
-          method: "POST",
-          url: `https://graph.facebook.com/v21.0/${phone_number_id}/messages`,
-          data: {
-            messaging_product: "whatsapp",
-            to: from,
-            text: { body: "Otic Business AI: I received your message: " + msg_body },
-          },
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        console.log("Reply sent successfully!");
-      } catch (err) {
-        console.error("Error sending message:", err.response ? err.response.data : err.message);
-      }
+      // Logs incoming message to console without sending a reply back
+      console.log(`Incoming message from ${from}: ${msg_body}`);
     }
+    
+    // Always return 200 OK so Meta doesn't retry sending the event
     res.sendStatus(200);
   } else {
     res.sendStatus(404);
